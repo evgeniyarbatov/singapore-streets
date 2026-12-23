@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>Singapore Streets</title>
   <meta name="description" content="Browsable catalog of Singapore street names from OpenStreetMap." />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -13,11 +14,11 @@
   <header class="site-header">
     <div class="brand">
       <h1><a href="/singapore-streets/">Singapore Streets</a></h1>
-      <p class="subtitle"><span id="street-count">4,787</span> named streets · OSM catalog</p>
+      <p class="subtitle"><span id="street-count">4,787</span> named streets and the stories behind them</p>
     </div>
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab active" data-view="map" role="tab" aria-selected="true">Map</button>
-      <button type="button" class="tab" data-view="list" role="tab" aria-selected="false">List</button>
+    <nav class="tabs" aria-label="View">
+      <button type="button" class="tab active" data-view="map" aria-pressed="true">Map</button>
+      <button type="button" class="tab" data-view="list" aria-pressed="false">List</button>
     </nav>
   </header>
 
@@ -27,33 +28,37 @@
       <input id="search" type="search" placeholder="Street name…" autocomplete="off" />
     </label>
     <label class="field">
+      <span class="label">Story</span>
+      <select id="collection"></select>
+    </label>
+    <label class="field category-field hidden">
       <span class="label">Category</span>
-      <select id="category">
-        <option value="">All categories</option>
-      </select>
+      <select id="category"></select>
     </label>
     <label class="field">
       <span class="label">Tag</span>
-      <select id="tag">
-        <option value="">All tags</option>
-      </select>
+      <select id="tag"></select>
     </label>
     <label class="field district-field hidden">
       <span class="label">District</span>
-      <select id="district">
-        <option value="">All districts</option>
-      </select>
+      <select id="district"></select>
     </label>
-    <p class="filter-status"><span id="match-count">0</span> shown</p>
+    <p class="filter-status">
+      <span id="match-count" role="status"></span>
+      <button type="button" id="clear" class="link-button hidden">Clear</button>
+    </p>
   </section>
+
+  <section id="story" class="story hidden" aria-label="Story"></section>
 
   <main>
     <section id="view-map" class="view view-map" aria-label="Map view">
+      <div id="map-legend" class="legend" role="group" aria-label="Light up a category"></div>
       <div id="map"></div>
-      <aside id="map-legend" class="legend" aria-label="Category legend"></aside>
     </section>
 
     <section id="view-list" class="view view-list hidden" aria-label="List view">
+      <nav id="letters" class="letters" aria-label="Jump to letter"></nav>
       <div id="list" class="street-list"></div>
     </section>
   </main>

@@ -4,45 +4,67 @@
   "use strict";
 
   const base = typeof SITE_BASE === "string" ? SITE_BASE : "/";
+  const SINGAPORE = [
+    [1.23, 103.62],
+    [1.47, 104.03],
+  ];
+  const OPENING_CATEGORY = "Malay & Archipelago";
+  const ALL_CATEGORIES = "all";
+  const LIST_CHUNK = 150;
+  const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const ATTRIBUTION =
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-  /** @type {Array<any>} */
   let streets = [];
-  /** @type {any} */
   let meta = {};
-  /** @type {Array<any>} */
   let filtered = [];
+  // The category lit on arrival is a suggestion: searching or listing drops it.
+  let openingCategory = false;
 
-  /** @type {L.Map | null} */
   let map = null;
-  /** @type {L.LayerGroup | null} */
-  let layerGroup = null;
-  /** @type {L.Map | null} */
+  let greyLines = null;
+  let litLines = null;
+  let hoverLines = null;
+  let label = null;
   let detailMap = null;
-  /** @type {L.Layer | null} */
   let detailLine = null;
+  let detailOpener = null;
 
+  let listed = 0;
+  let listObserver = null;
+
+  const byId = (id) => document.getElementById(id);
   const els = {
-    search: document.getElementById("search"),
-    category: document.getElementById("category"),
-    tag: document.getElementById("tag"),
-    district: document.getElementById("district"),
+    search: byId("search"),
+    collection: byId("collection"),
+    category: byId("category"),
+    tag: byId("tag"),
+    district: byId("district"),
+    categoryField: document.querySelector(".category-field"),
     districtField: document.querySelector(".district-field"),
-    matchCount: document.getElementById("match-count"),
-    streetCount: document.getElementById("street-count"),
-    list: document.getElementById("list"),
-    legend: document.getElementById("map-legend"),
-    viewMap: document.getElementById("view-map"),
-    viewList: document.getElementById("view-list"),
+    matchCount: byId("match-count"),
+    clear: byId("clear"),
+    streetCount: byId("street-count"),
+    story: byId("story"),
+    list: byId("list"),
+    letters: byId("letters"),
+    legend: byId("map-legend"),
+    viewMap: byId("view-map"),
+    viewList: byId("view-list"),
     tabs: Array.from(document.querySelectorAll(".tab")),
-    detail: document.getElementById("detail"),
-    detailBody: document.getElementById("detail-body"),
-    detailMap: document.getElementById("detail-map"),
-    detailClose: document.getElementById("detail-close"),
-    detailBackdrop: document.getElementById("detail-backdrop"),
+    detail: byId("detail"),
+    detailBody: byId("detail-body"),
+    detailMap: byId("detail-map"),
+    detailClose: byId("detail-close"),
+    detailBackdrop: byId("detail-backdrop"),
   };
 
   function dataUrl(path) {
     return base.replace(/\/?$/, "/") + path.replace(/^\//, "");
+  }
+
+  function cssColor(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
   // Google encoded polyline decoder (precision 5).
@@ -92,245 +114,442 @@
       .filter((coords) => coords.length >= 2);
   }
 
-  function colorFor(category) {
-    return (meta.category_colors && meta.category_colors[category]) || "#666666";
+  function fillSelect(select, options, allLabel) {
+    select.replaceChildren(new Option(allLabel, ""));
+    for (const [value, text] of options) select.add(new Option(text, value));
   }
 
-  function fillSelect(select, values, allLabel) {
-    const current = select.value;
-    select.innerHTML = "";
-    const all = document.createElement("option");
-    all.value = "";
-    all.textContent = allLabel;
-    select.appendChild(all);
-    for (const value of values) {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = value;
-      select.appendChild(opt);
-    }
-    if ([...select.options].some((o) => o.value === current)) {
-      select.value = current;
-    }
+  function currentCollection() {
+    return (meta.collections || []).find((c) => c.id === els.collection.value) || null;
   }
 
-  function applyFilters() {
-    const q = (els.search.value || "").trim().toLowerCase();
+  function hasFilter() {
+    return Boolean(
+      els.search.value.trim() ||
+        els.collection.value ||
+        els.category.value ||
+        els.tag.value ||
+        els.district.value
+    );
+  }
+
+  function applyFilters({ refit = true } = {}) {
+    const q = els.search.value.trim().toLowerCase();
     const category = els.category.value;
     const tag = els.tag.value;
     const district = els.district.value;
+    const collection = currentCollection();
+    const members = collection && new Set(collection.streets);
 
-    filtered = streets.filter((street) => {
-      if (category && street.category !== category) return false;
-      if (tag && !(street.tags || []).includes(tag)) return false;
-      if (district && street.district !== district) return false;
-      if (q) {
-        const hay = [
-          street.name,
-          street.category,
-          ...(street.tags || []),
-          ...(street.aliases || []),
-          street.district || "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    filtered = streets.filter(
+      (street) =>
+        (!members || members.has(street.name)) &&
+        (!category || street.category === category) &&
+        (!tag || street.tags.includes(tag)) &&
+        (!district || street.district === district) &&
+        (!q || street.haystack.includes(q))
+    );
 
-    els.matchCount.textContent = String(filtered.length);
-    renderList();
-    renderMapLayers();
+    const total = streets.length.toLocaleString();
+    els.matchCount.textContent = hasFilter()
+      ? `${filtered.length.toLocaleString()} of ${total} streets`
+      : `${total} streets`;
+    els.clear.classList.toggle("hidden", !hasFilter());
+
+    renderStory(collection);
+    renderLegend();
+    if (!els.viewList.classList.contains("hidden")) renderList();
+    lightStreets(refit && Boolean(q || tag || district || collection));
+    syncUrl();
+  }
+
+  function syncUrl() {
+    const url = new URL(window.location.href);
+    const set = (key, value) =>
+      value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
+    set("q", els.search.value.trim());
+    set("collection", els.collection.value);
+    set("tag", els.tag.value);
+    set("district", els.district.value);
+    set("view", els.viewList.classList.contains("hidden") ? "" : "list");
+    const onlyCategory = !els.search.value.trim() && !els.collection.value && !els.tag.value;
+    const unfilteredMap = onlyCategory && !els.viewMap.classList.contains("hidden");
+    set(
+      "category",
+      openingCategory ? "" : els.category.value || (unfilteredMap ? ALL_CATEGORIES : "")
+    );
+    history.replaceState(null, "", url);
+  }
+
+  function dropOpeningCategory() {
+    if (!openingCategory) return;
+    openingCategory = false;
+    els.category.value = "";
+  }
+
+  function chooseCategory(category) {
+    openingCategory = false;
+    els.category.value = category;
+    els.collection.value = "";
+    applyFilters();
   }
 
   function renderLegend() {
-    const categories = meta.categories || [];
-    const items = categories
+    const focused = document.activeElement?.dataset?.category;
+    const entries = [["", "All streets", streets.length]].concat(
+      Object.entries(meta.categories).map(([name, count]) => [name, name, count])
+    );
+    els.legend.innerHTML = entries
       .map(
-        (c) =>
-          `<div class="legend-item"><span class="swatch" style="background:${colorFor(c)}"></span>${escapeHtml(c)}</div>`
+        ([value, name, count]) =>
+          `<button type="button" data-category="${escapeAttr(value)}" aria-pressed="${
+            value ? value === els.category.value : !hasFilter()
+          }"><span>${escapeHtml(name)}</span><span class="count">${count.toLocaleString()}</span></button>`
       )
       .join("");
-    els.legend.innerHTML = `<h3>Categories</h3>${items}`;
+    if (focused !== undefined) {
+      els.legend.querySelector(`[data-category="${CSS.escape(focused)}"]`)?.focus();
+    }
+    const pressed = els.legend.querySelector('[aria-pressed="true"]');
+    if (pressed) els.legend.scrollLeft = pressed.offsetLeft - els.legend.offsetLeft - 48;
+  }
+
+  function storyHtml(story) {
+    const sources = story.sources
+      .map(
+        (s) =>
+          `<li><a href="${escapeAttr(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title)}</a></li>`
+      )
+      .join("");
+    // Paragraphs are escaped by scripts/wiki_stories.py and hold only footnote links.
+    return `${story.paragraphs.map((p) => `<p>${p}</p>`).join("")}
+      <details class="sources"><summary>Sources</summary><ol>${sources}</ol></details>`;
+  }
+
+  function renderStory(collection) {
+    els.story.classList.toggle("hidden", !collection);
+    els.story.innerHTML = collection
+      ? `<h2>${escapeHtml(collection.title)}</h2>${storyHtml(collection)}`
+      : "";
+  }
+
+  // List
+
+  function letterOf(street) {
+    const first = street.name[0].toUpperCase();
+    return first >= "A" && first <= "Z" ? first : "#";
+  }
+
+  function cardHtml(street, previous) {
+    const letter = letterOf(street);
+    const heading =
+      previous && letterOf(previous) === letter
+        ? ""
+        : `<h2 class="letter" id="letter-${letter === "#" ? "other" : letter}">${letter}</h2>`;
+    const tags = street.tags
+      .slice(0, 3)
+      .map((t) => `<span class="pill tag">${escapeHtml(t)}</span>`)
+      .join("");
+    return `${heading}<button type="button" class="street-card" data-name="${escapeAttr(street.name)}">
+      <span class="name">${escapeHtml(street.name)}</span>
+      <span class="meta"><span class="pill">${escapeHtml(street.category)}</span>${tags}</span>
+    </button>`;
+  }
+
+  function appendCards(until) {
+    const end = Math.min(filtered.length, until);
+    let html = "";
+    for (let i = listed; i < end; i++) html += cardHtml(filtered[i], filtered[i - 1]);
+    listed = end;
+    const sentinel = els.list.querySelector(".sentinel");
+    sentinel.insertAdjacentHTML("beforebegin", html);
+    if (listed === filtered.length) sentinel.remove();
+    else {
+      // Observing again reports a sentinel that is still in view after a short chunk.
+      listObserver.unobserve(sentinel);
+      listObserver.observe(sentinel);
+    }
   }
 
   function renderList() {
+    listObserver ??= new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) appendCards(listed + LIST_CHUNK);
+      },
+      { rootMargin: "1200px" }
+    );
+    listObserver.disconnect();
+    listed = 0;
+
+    const present = new Set(filtered.map(letterOf));
+    els.letters.innerHTML = [..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+      .map((l) => `<button type="button" data-letter="${l}" ${present.has(l) ? "" : "disabled"}>${l}</button>`)
+      .join("");
+
     if (!filtered.length) {
       els.list.innerHTML = `<p class="empty-state">No streets match these filters.</p>`;
       return;
     }
-
-    const maxCards = 500;
-    const slice = filtered.slice(0, maxCards);
-    const cards = slice
-      .map((street) => {
-        const tags = (street.tags || [])
-          .slice(0, 3)
-          .map((t) => `<span class="pill tag">${escapeHtml(t)}</span>`)
-          .join("");
-        return `<button type="button" class="street-card" data-name="${escapeAttr(street.name)}">
-          <span class="name">${escapeHtml(street.name)}</span>
-          <span class="meta">
-            <span class="pill" style="background:${colorFor(street.category)}22;color:${colorFor(street.category)}">${escapeHtml(street.category)}</span>
-            ${tags}
-          </span>
-        </button>`;
-      })
-      .join("");
-
-    const more =
-      filtered.length > maxCards
-        ? `<p class="empty-state">Showing first ${maxCards} of ${filtered.length}. Narrow filters to see more.</p>`
-        : "";
-    els.list.innerHTML = cards + more;
+    els.list.innerHTML = `<div class="sentinel"></div>`;
+    appendCards(LIST_CHUNK);
   }
 
-  function renderMapLayers() {
-    if (!map || !layerGroup) return;
-    layerGroup.clearLayers();
+  function jumpToLetter(letter) {
+    const index = filtered.findIndex((street) => letterOf(street) === letter);
+    if (index >= listed) appendCards(index + LIST_CHUNK);
+    byId(`letter-${letter === "#" ? "other" : letter}`).scrollIntoView();
+  }
 
-    const bounds = [];
-    // Cap drawn polylines for responsiveness when unfiltered.
-    const maxDraw = 2500;
-    const toDraw = filtered.length > maxDraw ? filtered.slice(0, maxDraw) : filtered;
+  // Map
 
-    for (const street of toDraw) {
-      const paths = decodeStreetPolylines(street.polyline);
-      if (!paths.length) continue;
-      const style = {
-        color: colorFor(street.category),
-        weight: 3,
-        opacity: 0.75,
-      };
-      for (const coords of paths) {
-        const line = L.polyline(coords, style);
-        line.bindTooltip(street.name);
-        line.on("click", () => openDetail(street.name));
-        layerGroup.addLayer(line);
-        for (const c of coords) bounds.push(c);
+  function makePane(name, zIndex) {
+    map.createPane(name).style.zIndex = zIndex;
+    return L.canvas({ pane: name, padding: 0.3 });
+  }
+
+  function lines(paneName, zIndex, weight) {
+    return L.polyline([], {
+      renderer: makePane(paneName, zIndex),
+      pane: paneName,
+      interactive: false,
+      smoothFactor: 1.5,
+      weight,
+    }).addTo(map);
+  }
+
+  function styleMap() {
+    greyLines.setStyle({ color: cssColor("--street"), opacity: 1 });
+    litLines.setStyle({ color: cssColor("--lit"), opacity: 1 });
+    hoverLines.setStyle({ color: cssColor("--ink"), opacity: 1 });
+  }
+
+  function weightsForZoom() {
+    const zoom = map.getZoom();
+    const grey = zoom < 12 ? 1 : zoom < 14 ? 1.5 : 3;
+    greyLines.setStyle({ weight: grey });
+    litLines.setStyle({ weight: grey + 1.25 });
+    hoverLines.setStyle({ weight: grey + 4 });
+  }
+
+  function lightStreets(refit) {
+    if (!map) return;
+    clearHighlight();
+    const lit = hasFilter() ? filtered : [];
+    litLines.setLatLngs(lit.flatMap((street) => street.paths));
+    if (refit && lit.length) {
+      map.fitBounds(litLines.getBounds(), { padding: [32, 32], maxZoom: 16, animate: false });
+    }
+  }
+
+  function squaredDistance(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length)) : 0;
+    const ex = px - ax - t * dx;
+    const ey = py - ay - t * dy;
+    return ex * ex + ey * ey;
+  }
+
+  // Singapore sits on the equator, so degrees of latitude and longitude are the same length.
+  function nearestStreet(latlng, pixels) {
+    const reach = (pixels * 360) / (256 * 2 ** map.getZoom());
+    const { lat, lng } = latlng;
+    let best = null;
+    let bestDistance = reach * reach;
+    for (const street of streets) {
+      const [south, west, north, east] = street.box;
+      if (lat < south - reach || lat > north + reach) continue;
+      if (lng < west - reach || lng > east + reach) continue;
+      for (const path of street.paths) {
+        for (let i = 1; i < path.length; i++) {
+          const [aLat, aLng] = path[i - 1];
+          const [bLat, bLng] = path[i];
+          const distance = squaredDistance(lat, lng, aLat, aLng, bLat, bLng);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = street;
+          }
+        }
       }
     }
+    return best;
+  }
 
-    if (bounds.length) {
-      map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
+  function clearHighlight() {
+    hoverLines.setLatLngs([]);
+    label.remove();
+    map.getContainer().classList.remove("on-street");
+  }
+
+  function highlight(street, latlng) {
+    if (!street) {
+      clearHighlight();
+      return;
     }
+    hoverLines.setLatLngs(street.paths);
+    label.setLatLng(latlng).setContent(escapeHtml(street.name));
+    if (!map.hasLayer(label)) label.addTo(map);
+    map.getContainer().classList.add("on-street");
+  }
+
+  function wireMap() {
+    const touch = window.matchMedia("(hover: none)");
+    let pending = null;
+    map.on("mousemove", (event) => {
+      if (touch.matches) return;
+      if (!pending) {
+        requestAnimationFrame(() => {
+          highlight(nearestStreet(pending, 8), pending);
+          pending = null;
+        });
+      }
+      pending = event.latlng;
+    });
+    map.on("mouseout", () => !touch.matches && clearHighlight());
+    map.on("click", (event) => {
+      const street = nearestStreet(event.latlng, touch.matches ? 22 : 8);
+      highlight(street, event.latlng);
+      if (!street) return;
+      if (!touch.matches) {
+        openDetail(street.name);
+        return;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "link-button";
+      button.textContent = "Open story and details";
+      button.addEventListener("click", () => openDetail(street.name));
+      const content = document.createElement("div");
+      content.append(Object.assign(document.createElement("strong"), { textContent: street.name }), button);
+      label.remove();
+      L.popup({ closeButton: false }).setLatLng(event.latlng).setContent(content).openOn(map);
+    });
+    map.on("popupclose", clearHighlight);
+    map.on("zoomend", weightsForZoom);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", styleMap);
   }
 
   function ensureMap() {
     if (map) {
-      setTimeout(() => map.invalidateSize(), 50);
+      map.invalidateSize();
       return;
     }
-    map = L.map("map", {
-      zoomControl: true,
-      preferCanvas: true,
-    }).setView([1.3521, 103.8198], 12);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap",
-    }).addTo(map);
-
-    layerGroup = L.layerGroup().addTo(map);
-    renderMapLayers();
+    map = L.map("map").fitBounds(SINGAPORE);
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+    greyLines = lines("streets", 410, 1);
+    litLines = lines("lit", 420, 2);
+    hoverLines = lines("hover", 430, 5);
+    label = L.tooltip({ direction: "top", offset: [0, -8] });
+    greyLines.setLatLngs(streets.flatMap((street) => street.paths));
+    styleMap();
+    weightsForZoom();
+    wireMap();
+    lightStreets(els.search.value || els.collection.value || els.tag.value);
   }
 
   function setView(name) {
     const isMap = name === "map";
+    if (!isMap) dropOpeningCategory();
     els.viewMap.classList.toggle("hidden", !isMap);
     els.viewList.classList.toggle("hidden", isMap);
+    els.categoryField.classList.toggle("hidden", isMap);
     for (const tab of els.tabs) {
       const active = tab.dataset.view === name;
       tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("aria-pressed", String(active));
     }
     if (isMap) ensureMap();
-    const url = new URL(window.location.href);
-    if (isMap) url.searchParams.delete("view");
-    else url.searchParams.set("view", "list");
-    history.replaceState(null, "", url);
+    applyFilters();
   }
 
-  function findStreet(name) {
-    return streets.find((s) => s.name === name) || null;
+  // Street detail
+
+  function storiesFor(street) {
+    const words = new Set(street.name.split(" "));
+    const elements = meta.elements
+      .filter((element) => words.has(element.name))
+      .map(
+        (element) =>
+          `<section class="element"><h3>About “${escapeHtml(element.name)}”</h3>${storyHtml(element)}</section>`
+      )
+      .join("");
+    const collections = meta.collections
+      .filter((c) => c.streets.includes(street.name))
+      .map(
+        (c) =>
+          `<p><a href="?collection=${encodeURIComponent(c.id)}" data-collection="${escapeAttr(c.id)}">${escapeHtml(c.title)}</a> (${c.streets.length} streets)</p>`
+      )
+      .join("");
+    return collections + elements;
   }
 
   function openDetail(name) {
-    const street = findStreet(name);
+    const street = streets.find((s) => s.name === name);
     if (!street) return;
 
-    const tags = (street.tags || [])
-      .map((t) => `<span class="pill tag">${escapeHtml(t)}</span>`)
-      .join(" ");
-    const aliases = (street.aliases || []).map(escapeHtml).join(", ");
-
+    const tags = street.tags.map((t) => `<span class="pill tag">${escapeHtml(t)}</span>`).join("");
     const rows = [
-      ["Category", escapeHtml(street.category)],
-      tags ? ["Tags", tags] : null,
-      aliases ? ["Aliases", aliases] : null,
-      street.district ? ["District", escapeHtml(street.district)] : null,
-      street.etymology ? ["Etymology", escapeHtml(street.etymology)] : null,
-      street.memory_note ? ["Memory", escapeHtml(street.memory_note)] : null,
-    ].filter(Boolean);
-
-    const dl = rows
-      .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
+      ["Aliases", street.aliases.join(", ")],
+      ["District", street.district],
+      ["Etymology", street.etymology],
+      ["Memory", street.memory_note],
+    ]
+      .filter(([, value]) => value)
+      .map(([key, value]) => `<dt>${key}</dt><dd>${escapeHtml(value)}</dd>`)
       .join("");
 
     els.detailBody.innerHTML = `
       <h2>${escapeHtml(street.name)}</h2>
-      <div class="detail-meta">
-        <span class="pill" style="background:${colorFor(street.category)}22;color:${colorFor(street.category)}">${escapeHtml(street.category)}</span>
-        ${tags}
-      </div>
-      <dl>${dl}</dl>
-    `;
+      <div class="detail-meta"><span class="pill">${escapeHtml(street.category)}</span>${tags}</div>
+      <dl>${rows}</dl>
+      ${storiesFor(street)}`;
 
+    if (els.detail.classList.contains("hidden")) detailOpener = document.activeElement;
     els.detail.classList.remove("hidden");
     els.detailBackdrop.classList.remove("hidden");
-
-    const paths = decodeStreetPolylines(street.polyline);
-    if (paths.length) {
-      els.detailMap.classList.remove("hidden");
-      if (!detailMap) {
-        detailMap = L.map(els.detailMap, {
-          zoomControl: false,
-          attributionControl: false,
-          preferCanvas: true,
-        });
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-        }).addTo(detailMap);
-      }
-      if (detailLine) detailMap.removeLayer(detailLine);
-      const style = {
-        color: colorFor(street.category),
-        weight: 5,
-        opacity: 0.9,
-      };
-      detailLine = L.featureGroup(
-        paths.map((coords) => L.polyline(coords, style))
-      ).addTo(detailMap);
-      setTimeout(() => {
-        detailMap.invalidateSize();
-        detailMap.fitBounds(detailLine.getBounds(), { padding: [16, 16], maxZoom: 17 });
-      }, 50);
-    } else {
-      els.detailMap.classList.add("hidden");
-    }
+    els.detail.scrollTop = 0;
+    els.detailClose.focus();
+    showDetailMap(street);
 
     const url = new URL(window.location.href);
     url.searchParams.set("street", street.name);
     history.replaceState(null, "", url);
   }
 
+  function showDetailMap(street) {
+    els.detailMap.classList.toggle("hidden", !street.paths.length);
+    if (!street.paths.length) return;
+    if (!detailMap) {
+      detailMap = L.map(els.detailMap, { zoomControl: false, preferCanvas: true });
+      detailMap.attributionControl.setPrefix(false);
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(detailMap);
+    }
+    detailLine?.remove();
+    detailMap.invalidateSize();
+    detailLine = L.polyline(street.paths, { color: cssColor("--lit"), weight: 5 });
+    detailMap.fitBounds(detailLine.getBounds(), { padding: [16, 16], maxZoom: 17, animate: false });
+    detailLine.addTo(detailMap);
+  }
+
   function closeDetail() {
+    if (els.detail.classList.contains("hidden")) return;
     els.detail.classList.add("hidden");
     els.detailBackdrop.classList.add("hidden");
+    detailOpener?.focus({ preventScroll: true });
     const url = new URL(window.location.href);
     url.searchParams.delete("street");
     history.replaceState(null, "", url);
+  }
+
+  function openCollection(id) {
+    openingCategory = false;
+    els.search.value = "";
+    els.category.value = "";
+    els.tag.value = "";
+    els.district.value = "";
+    els.collection.value = id;
+    applyFilters();
   }
 
   function escapeHtml(value) {
@@ -346,21 +565,55 @@
   }
 
   function wireEvents() {
-    for (const input of [els.search, els.category, els.tag, els.district]) {
-      input.addEventListener("input", applyFilters);
-      input.addEventListener("change", applyFilters);
+    let typing;
+    els.search.addEventListener("input", () => {
+      clearTimeout(typing);
+      typing = setTimeout(() => {
+        dropOpeningCategory();
+        applyFilters();
+      }, 150);
+    });
+    for (const select of [els.tag, els.district]) {
+      select.addEventListener("change", () => {
+        dropOpeningCategory();
+        applyFilters();
+      });
     }
+    els.category.addEventListener("change", () => chooseCategory(els.category.value));
+    els.collection.addEventListener("change", () => openCollection(els.collection.value));
+    els.clear.addEventListener("click", () => {
+      openCollection("");
+      map?.fitBounds(SINGAPORE);
+      els.search.focus();
+    });
+
+    els.legend.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.category) chooseCategory(button.dataset.category);
+      else openCollection("");
+    });
 
     for (const tab of els.tabs) {
       tab.addEventListener("click", () => setView(tab.dataset.view));
     }
 
     els.list.addEventListener("click", (event) => {
-      const btn = event.target.closest(".street-card");
-      if (!btn) return;
-      openDetail(btn.dataset.name);
+      const card = event.target.closest(".street-card");
+      if (card) openDetail(card.dataset.name);
+    });
+    els.letters.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (button) jumpToLetter(button.dataset.letter);
     });
 
+    els.detailBody.addEventListener("click", (event) => {
+      const link = event.target.closest("[data-collection]");
+      if (!link || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      closeDetail();
+      openCollection(link.dataset.collection);
+    });
     els.detailClose.addEventListener("click", closeDetail);
     els.detailBackdrop.addEventListener("click", closeDetail);
     document.addEventListener("keydown", (event) => {
@@ -381,55 +634,78 @@
     return JSON.parse(text);
   }
 
+  function prepareStreet(street) {
+    street.paths = decodeStreetPolylines(street.polyline);
+    street.haystack = [
+      street.name,
+      street.category,
+      ...street.tags,
+      ...street.aliases,
+      street.district,
+    ]
+      .join(" ")
+      .toLowerCase();
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const path of street.paths) {
+      for (const [lat, lng] of path) {
+        box[0] = Math.min(box[0], lat);
+        box[1] = Math.min(box[1], lng);
+        box[2] = Math.max(box[2], lat);
+        box[3] = Math.max(box[3], lng);
+      }
+    }
+    street.box = box;
+  }
+
+  async function loadMeta() {
+    const response = await fetch(dataUrl("data/meta.json"));
+    if (!response.ok) throw new Error(`Failed to load meta.json: ${response.status}`);
+    return response.json();
+  }
+
+  function restoreFilters(params) {
+    const pick = (select, value) => {
+      if ([...select.options].some((o) => o.value === value)) select.value = value;
+    };
+    els.search.value = params.get("q") || "";
+    pick(els.collection, params.get("collection") || "");
+    pick(els.tag, params.get("tag") || "");
+    pick(els.district, params.get("district") || "");
+    pick(els.category, params.get("category") || "");
+    openingCategory =
+      !hasFilter() && params.get("category") !== ALL_CATEGORIES && params.get("view") !== "list";
+    if (openingCategory) pick(els.category, OPENING_CATEGORY);
+  }
+
   async function init() {
-    let metaRes;
     try {
-      const [loadedStreets, loadedMetaRes] = await Promise.all([
+      [streets, meta] = await Promise.all([
         loadGzipJson(dataUrl("data/streets.json.gz")),
-        fetch(dataUrl("data/meta.json")),
+        loadMeta(),
       ]);
-      streets = loadedStreets;
-      metaRes = loadedMetaRes;
     } catch (err) {
       document.body.insertAdjacentHTML(
         "afterbegin",
-        `<p class="empty-state">Failed to load catalog data.</p>`
+        `<p class="empty-state" role="alert">Failed to load catalog data.</p>`
       );
       console.error(err);
       return;
     }
-    if (!metaRes.ok) {
-      document.body.insertAdjacentHTML(
-        "afterbegin",
-        `<p class="empty-state">Failed to load catalog data.</p>`
-      );
-      return;
-    }
-    meta = await metaRes.json();
+    streets.forEach(prepareStreet);
+    els.streetCount.textContent = streets.length.toLocaleString();
 
-    if (els.streetCount) {
-      els.streetCount.textContent = Number(meta.count || streets.length).toLocaleString();
-    }
-
-    fillSelect(els.category, meta.categories || [], "All categories");
-    fillSelect(els.tag, meta.tags || [], "All tags");
-
-    if (meta.has_district) {
-      els.districtField.classList.remove("hidden");
-      const districts = [
-        ...new Set(streets.map((s) => s.district).filter(Boolean)),
-      ].sort((a, b) => a.localeCompare(b));
-      fillSelect(els.district, districts, "All districts");
-    }
-
-    renderLegend();
-    wireEvents();
-    applyFilters();
+    fillSelect(els.collection, meta.collections.map((c) => [c.id, c.title]), "Choose a story");
+    fillSelect(els.category, Object.keys(meta.categories).map((c) => [c, c]), "All categories");
+    fillSelect(els.tag, meta.tags.map((t) => [t, t]), "All tags");
+    const districts = [...new Set(streets.map((s) => s.district).filter(Boolean))].sort();
+    fillSelect(els.district, districts.map((d) => [d, d]), "All districts");
+    els.districtField.classList.toggle("hidden", !meta.has_district);
 
     const params = new URLSearchParams(window.location.search);
+    restoreFilters(params);
+    wireEvents();
     setView(params.get("view") === "list" ? "list" : "map");
-    const street = params.get("street");
-    if (street) openDetail(street);
+    if (params.get("street")) openDetail(params.get("street"));
   }
 
   init();

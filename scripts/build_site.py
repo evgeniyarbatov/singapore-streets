@@ -8,9 +8,14 @@ import csv
 import gzip
 import json
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from wiki_stories import load_collections, load_elements
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = ROOT / "dataset" / "singapore-streets.csv"
@@ -20,20 +25,8 @@ DEFAULT_CANONICAL = ROOT / "data" / "canonical-streets.csv"
 DEFAULT_STATIC = ROOT / "site" / "static"
 DEFAULT_DIST = ROOT / "site" / "dist"
 
-CATEGORY_COLORS: dict[str, str] = {
-    "Colonial & British": "#8B4513",
-    "Malay & Archipelago": "#2E8B57",
-    "Chinese Dialect & Clan": "#C41E3A",
-    "Tamil & South Asian": "#DAA520",
-    "Nature & Geography": "#228B22",
-    "Trade & Industry": "#4682B4",
-    "Institutions & Public": "#6A5ACD",
-    "Housing & Development": "#20B2AA",
-    "Commemorative & Persons": "#B8860B",
-    "Abstract & Modern": "#FF6B6B",
-    "Numeric & Functional": "#708090",
-    "Uncategorized": "#A0A0A0",
-}
+DEFAULT_WIKI = ROOT / "wiki" / "elements"
+DEFAULT_COLLECTIONS = ROOT / "data" / "collections.yaml"
 
 
 def _split_pipe(raw: str | None) -> list[str]:
@@ -123,7 +116,7 @@ def load_streets(
 
 
 def build_meta(streets: list[dict[str, Any]], base_path: str) -> dict[str, Any]:
-    categories = sorted({street["category"] for street in streets})
+    category_counts = Counter(street["category"] for street in streets)
     tag_counts: Counter[str] = Counter()
     for street in streets:
         for tag in street["tags"]:
@@ -132,10 +125,7 @@ def build_meta(streets: list[dict[str, Any]], base_path: str) -> dict[str, Any]:
         "title": "Singapore Streets",
         "count": len(streets),
         "base_path": base_path,
-        "categories": categories,
-        "category_colors": {
-            category: CATEGORY_COLORS.get(category, "#666666") for category in categories
-        },
+        "categories": dict(sorted(category_counts.items())),
         "tags": [tag for tag, _ in tag_counts.most_common()],
         "has_district": any(street["district"] for street in streets),
     }
@@ -166,6 +156,7 @@ def write_index_html(path: Path, meta: dict[str, Any]) -> None:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>Singapore Streets</title>
   <meta name="description" content="Browsable catalog of Singapore street names from OpenStreetMap." />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -176,11 +167,11 @@ def write_index_html(path: Path, meta: dict[str, Any]) -> None:
   <header class="site-header">
     <div class="brand">
       <h1><a href="__BASE__">Singapore Streets</a></h1>
-      <p class="subtitle"><span id="street-count">__COUNT__</span> named streets · OSM catalog</p>
+      <p class="subtitle"><span id="street-count">__COUNT__</span> named streets and the stories behind them</p>
     </div>
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab active" data-view="map" role="tab" aria-selected="true">Map</button>
-      <button type="button" class="tab" data-view="list" role="tab" aria-selected="false">List</button>
+    <nav class="tabs" aria-label="View">
+      <button type="button" class="tab active" data-view="map" aria-pressed="true">Map</button>
+      <button type="button" class="tab" data-view="list" aria-pressed="false">List</button>
     </nav>
   </header>
 
@@ -190,33 +181,37 @@ def write_index_html(path: Path, meta: dict[str, Any]) -> None:
       <input id="search" type="search" placeholder="Street name…" autocomplete="off" />
     </label>
     <label class="field">
+      <span class="label">Story</span>
+      <select id="collection"></select>
+    </label>
+    <label class="field category-field hidden">
       <span class="label">Category</span>
-      <select id="category">
-        <option value="">All categories</option>
-      </select>
+      <select id="category"></select>
     </label>
     <label class="field">
       <span class="label">Tag</span>
-      <select id="tag">
-        <option value="">All tags</option>
-      </select>
+      <select id="tag"></select>
     </label>
     <label class="field district-field hidden">
       <span class="label">District</span>
-      <select id="district">
-        <option value="">All districts</option>
-      </select>
+      <select id="district"></select>
     </label>
-    <p class="filter-status"><span id="match-count">0</span> shown</p>
+    <p class="filter-status">
+      <span id="match-count" role="status"></span>
+      <button type="button" id="clear" class="link-button hidden">Clear</button>
+    </p>
   </section>
+
+  <section id="story" class="story hidden" aria-label="Story"></section>
 
   <main>
     <section id="view-map" class="view view-map" aria-label="Map view">
+      <div id="map-legend" class="legend" role="group" aria-label="Light up a category"></div>
       <div id="map"></div>
-      <aside id="map-legend" class="legend" aria-label="Category legend"></aside>
     </section>
 
     <section id="view-list" class="view view-list hidden" aria-label="List view">
+      <nav id="letters" class="letters" aria-label="Jump to letter"></nav>
       <div id="list" class="street-list"></div>
     </section>
   </main>
@@ -261,12 +256,18 @@ def build_site(
     static_path: Path,
     dist_path: Path,
     base_path: str,
+    wiki_path: Path = DEFAULT_WIKI,
+    collections_path: Path = DEFAULT_COLLECTIONS,
 ) -> dict[str, Any]:
     if not dataset_path.exists():
         raise FileNotFoundError(f"Dataset not found: {dataset_path}. Run `make dataset` first.")
 
     streets = load_streets(dataset_path, categories_path, osm_path, canonical_path)
     meta = build_meta(streets, base_path)
+    meta["elements"] = load_elements(wiki_path)
+    meta["collections"] = load_collections(
+        collections_path, wiki_path, [street["name"] for street in streets]
+    )
 
     if dist_path.exists():
         shutil.rmtree(dist_path)
