@@ -23,8 +23,8 @@ A location word can follow Avenue, as in Happy Avenue North, Happy Avenue Centra
 | Housing & Development | 63 |
 | Chinese Dialect & Clan | 44 |
 | Abstract & Modern | 44 |
-| Colonial & British | 43 |
-| Commemorative & Persons | 38 |
+| Colonial & British | 44 |
+| Commemorative & Persons | 37 |
 | Nature & Geography | 32 |
 | Institutions & Public | 8 |
 | Trade & Industry | 7 |

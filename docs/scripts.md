@@ -145,7 +145,7 @@ python scripts/categorize_streets.py \
 2. Ollama with constrained JSON output (`primary_category`, `tags`, `confidence`)
 3. Manual overrides from `data/categories-override.csv` (always win; tracked in git)
 
-Output is written to `data/street_categories.csv`. Already-processed streets are skipped unless listed in the override file.
+Output is written to `data/street_categories.csv`. Rules and overrides are reapplied on every run; only model results are kept from the previous run. Tags under `tag_rules` in the taxonomy (currently `tree`) depend on the name alone and replace whatever the rule or model said.
 
 **Makefile target:** `make categorize`
 
@@ -185,7 +185,23 @@ Supports both the legacy `name,category` CSV format and the new header-based for
 
 ---
 
+### `restore_data.py`
+
+Rebuilds the data dir from the published site, for changing rules, overrides or the site on a machine without the OSM extract or the model's results. Geometry, aliases and model categories stay as published. It refuses to overwrite existing files.
+
+```bash
+make restore
+uv run python scripts/categorize_streets.py <data dir>/street-names.txt <data dir>/street_categories.csv --no-llm
+make category-report dataset wiki-facts site
+```
+
+---
+
 ## Static site
+
+### `wiki_stories.py`
+
+Shared library used by `build_site.py`. Turns `wiki/elements/*.md` into the stories on street pages (the opening plus the `History` or `How it is used` section, with footnotes), and `data/collections.yaml` into the linkable collections (`?collection=<id>`). The build fails if a collection cites a footnote its wiki page does not have.
 
 ### `build_site.py`
 

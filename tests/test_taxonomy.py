@@ -53,6 +53,17 @@ class TestTaxonomy(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.category_id, "nature_geography")
 
+    def test_tree_tag_needs_a_species_in_the_name(self) -> None:
+        for name in ("Angsana Road", "Jalan Tembusu", "Banyan Drive", "Lorong Pisang Emas"):
+            with self.subTest(name=name):
+                self.assertEqual(self.taxonomy.apply_tag_rules(name, ()), ("tree",))
+        for name in ("Beach Road", "Aviation Park Road", "Ang Siang Hill", "Tampines Road"):
+            with self.subTest(name=name):
+                rule = self.taxonomy.classify_by_rules(name)
+                tags = rule.tags if rule else ()
+                self.assertNotIn("tree", tags)
+                self.assertEqual(self.taxonomy.apply_tag_rules(name, ("tree", "sea")), ("sea",))
+
 
 if __name__ == "__main__":
     unittest.main()

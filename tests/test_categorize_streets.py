@@ -158,6 +158,41 @@ class TestCategorizeStreets(unittest.TestCase):
             self.assertEqual(rows[0]["street_name"], "Jalan Besar")
             self.assertEqual(rows[1]["street_name"], "Beta Street")
 
+    def test_main_reapplies_rules_but_keeps_model_results(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            input_path = os.path.join(tmp_dir, "input.txt")
+            output_path = os.path.join(tmp_dir, "output.csv")
+            Path(input_path).write_text("Beach Road\nPine Road\n", encoding="utf-8")
+            with open(output_path, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=MODULE.OUTPUT_FIELDS, restval="")
+                writer.writeheader()
+                for name, category, source in (
+                    ("Beach Road", "nature_geography", "rule"),
+                    ("Pine Road", "housing_development", "llm"),
+                ):
+                    writer.writerow(
+                        {
+                            "street_name": name,
+                            "primary_category": category,
+                            "tags": "tree",
+                            "source": source,
+                        }
+                    )
+
+            argv = ["categorize_streets.py", input_path, output_path, "--no-llm"]
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(sys, "stderr", new_callable=io.StringIO),
+            ):
+                self.assertEqual(MODULE.main(), 0)
+
+            with open(output_path, encoding="utf-8", newline="") as handle:
+                beach, pine = csv.DictReader(handle)
+            self.assertEqual((beach["primary_category"], beach["tags"]), ("nature_geography", ""))
+            self.assertEqual(
+                (pine["primary_category"], pine["tags"]), ("housing_development", "tree")
+            )
+
     def test_main_applies_override_to_existing_row(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             input_path = os.path.join(tmp_dir, "input.txt")

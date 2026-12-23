@@ -5,7 +5,7 @@ aliases: [Ln]
 
 # Lane
 
-214 of the 4,787 streets contain Lane, and it is the last word in all of them once numbers and compass words are set aside. The largest groups are Colonial & British (52) and Chinese Dialect & Clan (50).
+214 of the 4,787 streets contain Lane, and it is the last word in all of them once numbers and compass words are set aside. The largest groups are Colonial & British (52) and Chinese Dialect & Clan (48).
 
 ## How it is used
 
@@ -18,13 +18,13 @@ The Malay word for lane is [[lorong|Lorong]].[^2] Unlike Lane, it usually comes 
 | Category | Streets |
 |---|---|
 | Colonial & British | 52 |
-| Chinese Dialect & Clan | 50 |
+| Chinese Dialect & Clan | 48 |
 | Numeric & Functional | 31 |
+| Commemorative & Persons | 24 |
 | Nature & Geography | 24 |
-| Commemorative & Persons | 22 |
-| Housing & Development | 10 |
+| Housing & Development | 11 |
 | Malay & Archipelago | 10 |
-| Abstract & Modern | 8 |
+| Abstract & Modern | 7 |
 | Institutions & Public | 4 |
 | Trade & Industry | 2 |
 | Tamil & South Asian | 1 |

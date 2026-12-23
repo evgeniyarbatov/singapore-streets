@@ -74,6 +74,11 @@ osm: osm-country-fetch
 
 city: $(SINGAPORE_OSM_XML)
 
+# Refuses to overwrite files that already exist in the data dir.
+restore: setup
+	@$(PYTHON) scripts/restore_data.py $(DATA_DIR)
+	@$(MAKE) canonical
+
 $(SINGAPORE_OSM_PATH):
 	@$(MAKE) osm
 
@@ -189,6 +194,7 @@ help:
 	@echo "system-deps     - brew install osmium-tool and ollama if missing"
 	@echo "osm             - fetch country OSM extract"
 	@echo "city            - clip OSM extract to city bounds"
+	@echo "restore         - rebuild the data dir from the published site, without OSM or the model"
 	@echo "streets         - extract streets from OSM data"
 	@echo "clean-names     - dedupe/normalize street names"
 	@echo "canonical       - build canonical streets file"
@@ -210,7 +216,7 @@ help:
 	@echo "e2e             - osm, city, all, test, site"
 	@echo "lock            - update uv.lock"
 
-.PHONY: setup system-deps osm city streets clean-names canonical categorize category-report dataset wiki-facts upload site site-local site-serve site-deploy test all reset reset-osm fresh fresh-all e2e lock help
+.PHONY: setup system-deps osm city restore streets clean-names canonical categorize category-report dataset wiki-facts upload site site-local site-serve site-deploy test all reset reset-osm fresh fresh-all e2e lock help
 
 # Entry point: streets, clean-names, canonical, categorize, category-report, dataset.
 run: all

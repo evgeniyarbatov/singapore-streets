@@ -39,7 +39,7 @@ Each stage writes artifacts under `data/` or `dataset/`. Intermediate reject log
 
 **Stable taxonomy over free-form labels.** Categories are defined in `data/taxonomy.yaml` — currently 12 primary categories plus `uncategorized`. Classification prefers deterministic rules, then a constrained local LLM (Ollama).
 
-**Resumable categorization.** `categorize_streets.py` appends to `data/street_categories.csv` and skips streets already present. Re-runs are safe after adding new names.
+**Resumable categorization.** `categorize_streets.py` appends to `data/street_categories.csv` and skips streets already present. Re-runs are safe after adding new names or changing rules: only model results are reused.
 
 ## Directory layout
 

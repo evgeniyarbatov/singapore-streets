@@ -18,3 +18,7 @@
 - elements/crescent.md: written
 - elements/road.md, street.md, drive.md, jalan.md: linked the new element pages
 - index.md: added the five pages; Lorong and Crescent under Start here
+
+## 2026-12-23 counts
+
+- elements/avenue.md, crescent.md, drive.md, lane.md, road.md, walk.md: category counts updated after 20 category corrections

@@ -5,7 +5,7 @@ aliases: []
 
 # Walk
 
-191 of the 4,787 streets contain Walk, and in 190 it is the last word. Nature & Geography (48) and Housing & Development (45) are the largest groups.
+191 of the 4,787 streets contain Walk, and in 190 it is the last word. Nature & Geography (48) and Housing & Development (44) are the largest groups.
 
 ## How it is used
 
@@ -18,10 +18,10 @@ Walk often follows a landscape word: the board gives Punggol Field Walk as an ex
 | Category | Streets |
 |---|---|
 | Nature & Geography | 48 |
-| Housing & Development | 45 |
+| Housing & Development | 44 |
 | Chinese Dialect & Clan | 22 |
+| Commemorative & Persons | 21 |
 | Colonial & British | 20 |
-| Commemorative & Persons | 20 |
 | Abstract & Modern | 17 |
 | Malay & Archipelago | 8 |
 | Numeric & Functional | 5 |

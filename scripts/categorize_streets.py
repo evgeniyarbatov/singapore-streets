@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -314,7 +314,15 @@ def main() -> int:
     overrides = load_overrides(options["override_path"])
     names = load_names(options["input_path"])
     total = len(names)
-    already_done = sum(1 for name in names if name in processed and name not in overrides)
+    # Rules are cheap and change with the taxonomy, so only model results are worth keeping.
+    reusable = {
+        name
+        for name, entry in processed.items()
+        if entry.source != "rule"
+        and name not in overrides
+        and not get_taxonomy().classify_by_rules(name)
+    }
+    already_done = sum(1 for name in names if name in reusable)
     remaining = total - already_done
 
     print(
@@ -336,7 +344,7 @@ def main() -> int:
             print_progress(done, total, name, entry)
             continue
 
-        if name in processed:
+        if name in reusable:
             entry = processed[name]
             entries.append(entry)
             done += 1
@@ -378,6 +386,11 @@ def main() -> int:
         entries.append(entry)
         done += 1
         print_progress(done, total, name, entry)
+
+    entries = [
+        replace(entry, tags=get_taxonomy().apply_tag_rules(entry.street_name, entry.tags))
+        for entry in entries
+    ]
 
     with open(options["output_path"], "w", encoding="utf-8", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=OUTPUT_FIELDS)

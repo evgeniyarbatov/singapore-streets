@@ -45,6 +45,7 @@ class Taxonomy:
     categories: dict[str, Category]
     tags: dict[str, SecondaryTag]
     rules: list[tuple[re.Pattern[str], str, tuple[str, ...]]]
+    tag_rules: dict[str, re.Pattern[str]]
     legacy_mappings: list[tuple[re.Pattern[str], str, tuple[str, ...]]]
     colonial_surnames: tuple[re.Pattern[str], ...]
 
@@ -67,6 +68,13 @@ class Taxonomy:
 
     def primary_category_ids(self) -> list[str]:
         return [category_id for category_id in self.categories if category_id != UNCATEGORIZED_ID]
+
+    def apply_tag_rules(self, street_name: str, tags: tuple[str, ...]) -> tuple[str, ...]:
+        kept = tuple(tag for tag in tags if tag not in self.tag_rules)
+        matched = tuple(
+            tag for tag, pattern in self.tag_rules.items() if pattern.search(street_name)
+        )
+        return kept + matched
 
     def classify_by_rules(self, street_name: str) -> Classification | None:
         for pattern, category_id, tags in self.rules:
@@ -142,6 +150,10 @@ def load_taxonomy(path: str | Path | None = None) -> Taxonomy:
             )
         )
 
+    tag_rules = {
+        entry["tag"]: _compile_patterns(entry["patterns"]) for entry in raw.get("tag_rules", [])
+    }
+
     legacy_mappings = []
     for entry in raw.get("legacy_label_mappings", []):
         patterns = entry.get("patterns") or []
@@ -164,6 +176,7 @@ def load_taxonomy(path: str | Path | None = None) -> Taxonomy:
         categories=categories,
         tags=tags,
         rules=rules,
+        tag_rules=tag_rules,
         legacy_mappings=legacy_mappings,
         colonial_surnames=colonial_surnames,
     )
