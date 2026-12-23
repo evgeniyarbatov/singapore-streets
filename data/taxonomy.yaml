@@ -156,12 +156,7 @@ rules:
     tags: [estate]
     patterns:
       - "^Lorong \\d"
-      - "\\bAvenue \\d+$"
-      - "\\bStreet \\d+$"
-      - "\\bDrive \\d+$"
-      - "\\bWalk \\d+$"
-      - "\\bCrescent \\d+$"
-      - "\\bLane \\d+$"
+      - "^(?!Jalan\\b).*\\s\\d+[A-Z]?$"
 
   - category: malay_archipelago
     patterns:

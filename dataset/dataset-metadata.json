@@ -2,7 +2,7 @@
   "title": "singapore-street-names",
   "id": "evgenyarbatov/singapore-street-names",
   "subtitle": "Singapore street names extracted from OpenStreetMap",
-  "description": "I find Singapore street names fascinating. This dataset is a catalog of the street names I extracted from OSM. It is not perfect because I rely on regex to identify street names and a local LLM to assign labels. I hope it serves you well for getting started. You can find the source code used for generating this dataset on [GitHub](https://github.com/evgeniyarbatov/singapore-streets).",
+  "description": "I find Singapore street names fascinating. This dataset is a catalog of the street names I extracted from OSM. It is not perfect because I rely on regex to identify street names and on rules plus a name-by-name review (done with an AI assistant, not checked against sources) to assign categories. I hope it serves you well for getting started. You can find the source code used for generating this dataset on [GitHub](https://github.com/evgeniyarbatov/singapore-streets).",
   "keywords": [
     "culture and humanities",
     "beginner",
@@ -23,7 +23,7 @@
           },
           {
             "name": "category",
-            "description": "LLM-based category",
+            "description": "One of 12 categories, from rules and a reviewed list of names",
             "type": "string"
           },
           {

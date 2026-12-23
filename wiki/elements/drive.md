@@ -5,7 +5,7 @@ aliases: [Dr]
 
 # Drive
 
-326 of the 4,787 streets contain Drive. The largest group, 75 streets, is Housing & Development.
+326 of the 4,787 streets contain Drive. The largest group, 63 streets, is Numeric & Functional.
 
 ## How it is used
 
@@ -19,16 +19,16 @@ The Malay element Persiaran ("drive") was used in Persiaran Keliling, a road sin
 
 | Category | Streets |
 |---|---|
-| Housing & Development | 75 |
-| Numeric & Functional | 64 |
-| Nature & Geography | 46 |
-| Chinese Dialect & Clan | 38 |
-| Colonial & British | 37 |
-| Commemorative & Persons | 26 |
-| Abstract & Modern | 13 |
-| Institutions & Public | 12 |
-| Trade & Industry | 7 |
-| Malay & Archipelago | 7 |
+| Numeric & Functional | 63 |
+| Nature & Geography | 56 |
+| Housing & Development | 48 |
+| Colonial & British | 47 |
+| Malay & Archipelago | 27 |
+| Chinese Dialect & Clan | 22 |
+| Commemorative & Persons | 20 |
+| Institutions & Public | 19 |
+| Abstract & Modern | 14 |
+| Trade & Industry | 9 |
 | Tamil & South Asian | 1 |
 
 ## Numbered series

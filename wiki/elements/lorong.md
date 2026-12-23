@@ -5,7 +5,7 @@ aliases: [Lor]
 
 # Lorong
 
-Malay for "alley" or "lane".[^1] Like [[jalan|Jalan]] it comes first in the name, so Lorong Halus is the Malay form of what English names put as "… [[lane|Lane]]". 208 of the 4,787 streets contain it and 202 start with it. Half are Malay & Archipelago (104) and nearly all the rest Numeric & Functional (101), mostly its numbered series.
+Malay for "alley" or "lane".[^1] Like [[jalan|Jalan]] it comes first in the name, so Lorong Halus is the Malay form of what English names put as "… [[lane|Lane]]". 208 of the 4,787 streets contain it and 202 start with it. Half are Malay & Archipelago (105) and nearly all the rest Numeric & Functional (101), mostly its numbered series.
 
 ## History
 
@@ -23,9 +23,8 @@ Six streets near Beauty World are named after Malay banana varieties: Lorong Pis
 
 | Category | Streets |
 |---|---|
-| Malay & Archipelago | 104 |
+| Malay & Archipelago | 105 |
 | Numeric & Functional | 101 |
-| Chinese Dialect & Clan | 1 |
 | Nature & Geography | 1 |
 | Trade & Industry | 1 |
 

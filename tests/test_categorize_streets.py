@@ -162,13 +162,13 @@ class TestCategorizeStreets(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             input_path = os.path.join(tmp_dir, "input.txt")
             output_path = os.path.join(tmp_dir, "output.csv")
-            Path(input_path).write_text("Beach Road\nPine Road\n", encoding="utf-8")
+            Path(input_path).write_text("Beach Road\nZyxwv Road\n", encoding="utf-8")
             with open(output_path, "w", encoding="utf-8", newline="") as handle:
                 writer = csv.DictWriter(handle, fieldnames=MODULE.OUTPUT_FIELDS, restval="")
                 writer.writeheader()
                 for name, category, source in (
                     ("Beach Road", "nature_geography", "rule"),
-                    ("Pine Road", "housing_development", "llm"),
+                    ("Zyxwv Road", "housing_development", "llm"),
                 ):
                     writer.writerow(
                         {
@@ -187,10 +187,10 @@ class TestCategorizeStreets(unittest.TestCase):
                 self.assertEqual(MODULE.main(), 0)
 
             with open(output_path, encoding="utf-8", newline="") as handle:
-                beach, pine = csv.DictReader(handle)
+                beach, unknown = csv.DictReader(handle)
             self.assertEqual((beach["primary_category"], beach["tags"]), ("nature_geography", ""))
             self.assertEqual(
-                (pine["primary_category"], pine["tags"]), ("housing_development", "tree")
+                (unknown["primary_category"], unknown["source"]), ("housing_development", "llm")
             )
 
     def test_main_applies_override_to_existing_row(self) -> None:

@@ -5,7 +5,7 @@ aliases: [Vista]
 
 # View
 
-167 of the 4,787 streets contain View, and in 154 it is the last word. Housing & Development (54) is the largest group.
+167 of the 4,787 streets contain View, and in 154 it is the last word. Nature & Geography (33) is the largest group.
 
 ## How it is used
 
@@ -17,14 +17,15 @@ View can also be part of the specific name rather than the descriptor, as in Tua
 
 | Category | Streets |
 |---|---|
-| Housing & Development | 54 |
-| Nature & Geography | 30 |
-| Colonial & British | 19 |
-| Commemorative & Persons | 19 |
-| Chinese Dialect & Clan | 18 |
-| Abstract & Modern | 16 |
-| Malay & Archipelago | 5 |
-| Numeric & Functional | 3 |
+| Nature & Geography | 33 |
+| Colonial & British | 29 |
+| Housing & Development | 28 |
+| Malay & Archipelago | 25 |
+| Chinese Dialect & Clan | 17 |
+| Abstract & Modern | 15 |
+| Commemorative & Persons | 8 |
+| Numeric & Functional | 6 |
+| Trade & Industry | 3 |
 | Tamil & South Asian | 2 |
 | Institutions & Public | 1 |
 

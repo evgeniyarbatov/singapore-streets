@@ -17,7 +17,7 @@ Geofabrik OSM PBF
   make clean-names              format-address → invalid-address → street-names
        │
        ▼
-  categorize_streets.py         Rules → LLM → human review overrides
+  categorize_streets.py         Rules → reviewed names → LLM → overrides
        │
        ▼
   create-dataset.py             Inner join names + categories + polylines
@@ -104,7 +104,7 @@ Written by `canonical_streets.py`. One row per logical street: `canonical_name` 
 | `primary_category` | Taxonomy id (e.g. `malay_archipelago`) |
 | `category` | Human-readable display name |
 | `tags` | Pipe-separated secondary tags (e.g. `person\|estate`) |
-| `source` | `rule`, `llm`, `llm_timeout`, `llm_error` |
+| `source` | `rule`, `reviewed`, `override`, `llm`, `llm_timeout`, `llm_error` |
 | `prompt_version` | Prompt file version when LLM was used |
 | `model` | Ollama model name |
 | `legacy_category` | Original free-form label, if migrated |
@@ -139,7 +139,7 @@ street-names.txt ──► classify_by_rules() ──► matched? ──► writ
                     (manual corrections, git-tracked)
 ```
 
-Rules live in `data/taxonomy.yaml` under `rules:` and `colonial_surnames:`. The shared loader is `scripts/taxonomy.py`. Overrides in `data/categories-override.csv` replace any prior label for that street.
+Rules live in `data/taxonomy.yaml` under `rules:` and `colonial_surnames:`. The shared loader is `scripts/taxonomy.py`. Reviewed names in `data/name-categories.csv` apply before the model. Overrides in `data/categories-override.csv` replace any prior label for that street.
 
 ## External dependencies
 
@@ -148,7 +148,7 @@ Rules live in `data/taxonomy.yaml` under `rules:` and `colonial_surnames:`. The 
 | **osmium** (Python + CLI) | Parse OSM XML in `extract_streets.py`; convert PBF |
 | **osmconvert** | Clip regional PBF to Singapore polygon |
 | **wget** | Download Geofabrik extract |
-| **Ollama** | Local LLM for streets not matched by rules |
+| **Ollama** | Local LLM for names not matched by rules or reviewed |
 | **pandas** | Join tables in `create-dataset.py` |
 | **polyline** | Encode coordinates |
 | **PyYAML** | Load `data/taxonomy.yaml` |

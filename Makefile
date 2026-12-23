@@ -134,10 +134,11 @@ wiki-facts: setup
 
 # kaggle uploads whatever is in the target dir, so the tracked metadata file
 # is copied next to the generated CSV before invoking it.
+upload: MESSAGE ?= update dataset
 upload:
 	@mkdir -p $(dir $(DATASET_FILE))
 	@cp dataset/dataset-metadata.json $(dir $(DATASET_FILE))
-	@kaggle datasets version -p $(dir $(DATASET_FILE)) -m "update dataset"
+	@kaggle datasets version -p $(dir $(DATASET_FILE)) -m "$(MESSAGE)"
 
 site: setup
 	@$(PYTHON) scripts/build_site.py \

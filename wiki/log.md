@@ -21,4 +21,4 @@
 
 ## 2026-12-23 counts
 
-- elements/avenue.md, crescent.md, drive.md, lane.md, road.md, walk.md: category counts updated after 20 category corrections
+- elements/*.md except jalan.md: category counts updated after every category was reviewed

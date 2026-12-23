@@ -17,6 +17,7 @@ from typing import Any, cast
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from category_overrides import DEFAULT_OVERRIDE_PATH, CategoryOverride, load_overrides
+from name_categories import base_name, load_name_categories
 from taxonomy import (
     format_tags,
     get_taxonomy,
@@ -314,12 +315,14 @@ def main() -> int:
     overrides = load_overrides(options["override_path"])
     names = load_names(options["input_path"])
     total = len(names)
+    reviewed = load_name_categories()
     # Rules are cheap and change with the taxonomy, so only model results are worth keeping.
     reusable = {
         name
         for name, entry in processed.items()
-        if entry.source != "rule"
+        if entry.source not in ("rule", "reviewed")
         and name not in overrides
+        and base_name(name) not in reviewed
         and not get_taxonomy().classify_by_rules(name)
     }
     already_done = sum(1 for name in names if name in reusable)
@@ -346,6 +349,21 @@ def main() -> int:
 
         if name in reusable:
             entry = processed[name]
+            entries.append(entry)
+            done += 1
+            continue
+
+        category = reviewed.get(base_name(name))
+        if category and not get_taxonomy().classify_by_rules(name):
+            previous = processed.get(name)
+            # The model's tags explained its category, so they go when the category changes.
+            keep_tags = previous is not None and previous.primary_category == category
+            entry = StreetCategory(
+                street_name=name,
+                primary_category=category,
+                tags=previous.tags if previous and keep_tags else (),
+                source="reviewed",
+            )
             entries.append(entry)
             done += 1
             continue

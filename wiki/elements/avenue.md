@@ -5,7 +5,7 @@ aliases: [Ave]
 
 # Avenue
 
-460 of the 4,787 streets end in Avenue. 176 of them fall in the Numeric & Functional category, more than any other.
+460 of the 4,787 streets end in Avenue. 193 of them fall in the Numeric & Functional category, more than any other.
 
 ## How it is used
 
@@ -19,16 +19,18 @@ A location word can follow Avenue, as in Happy Avenue North, Happy Avenue Centra
 
 | Category | Streets |
 |---|---|
-| Numeric & Functional | 176 |
-| Housing & Development | 63 |
-| Chinese Dialect & Clan | 44 |
-| Abstract & Modern | 44 |
-| Colonial & British | 44 |
-| Commemorative & Persons | 37 |
-| Nature & Geography | 32 |
-| Institutions & Public | 8 |
+| Numeric & Functional | 193 |
+| Nature & Geography | 62 |
+| Colonial & British | 52 |
+| Chinese Dialect & Clan | 47 |
+| Housing & Development | 31 |
+| Malay & Archipelago | 23 |
+| Commemorative & Persons | 20 |
+| Abstract & Modern | 15 |
 | Trade & Industry | 7 |
-| Malay & Archipelago | 5 |
+| Institutions & Public | 6 |
+| Tamil & South Asian | 3 |
+| Uncategorized | 1 |
 
 ## Numbered series
 

@@ -6,6 +6,7 @@ data/**
 !data/allowlist.txt
 !data/categories-override.csv
 !data/collections.yaml
+!data/name-categories.csv
 filtered/
 dataset/*.csv
 wiki/.obsidian/

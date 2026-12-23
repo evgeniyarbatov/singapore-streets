@@ -19,17 +19,17 @@ A location word can follow Road, as in Admiralty Road East and Admiralty Road We
 
 | Category | Streets |
 |---|---|
-| Colonial & British | 432 |
-| Chinese Dialect & Clan | 147 |
-| Nature & Geography | 130 |
-| Commemorative & Persons | 128 |
-| Housing & Development | 52 |
-| Malay & Archipelago | 48 |
-| Trade & Industry | 33 |
-| Abstract & Modern | 16 |
-| Institutions & Public | 15 |
-| Tamil & South Asian | 9 |
-| Numeric & Functional | 9 |
+| Colonial & British | 387 |
+| Nature & Geography | 136 |
+| Chinese Dialect & Clan | 106 |
+| Malay & Archipelago | 102 |
+| Commemorative & Persons | 82 |
+| Numeric & Functional | 67 |
+| Housing & Development | 60 |
+| Tamil & South Asian | 28 |
+| Trade & Industry | 20 |
+| Institutions & Public | 20 |
+| Abstract & Modern | 11 |
 | Uncategorized | 2 |
 
 ## Numbered series

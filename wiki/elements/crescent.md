@@ -5,7 +5,7 @@ aliases: [Cres]
 
 # Crescent
 
-153 of the 4,787 streets contain Crescent, and in 149 it is the last word. Housing & Development (76) is the largest group, about half.
+153 of the 4,787 streets contain Crescent, and in 149 it is the last word. Nature & Geography (37) and Housing & Development (33) are the largest groups.
 
 ## How it is used
 
@@ -17,15 +17,17 @@ Crescent can also be the specific name, as in Crescent Road and Crescent View.
 
 | Category | Streets |
 |---|---|
-| Housing & Development | 76 |
-| Nature & Geography | 25 |
-| Chinese Dialect & Clan | 18 |
-| Colonial & British | 11 |
-| Commemorative & Persons | 8 |
-| Abstract & Modern | 7 |
-| Malay & Archipelago | 4 |
-| Institutions & Public | 2 |
-| Trade & Industry | 1 |
+| Nature & Geography | 37 |
+| Housing & Development | 33 |
+| Colonial & British | 20 |
+| Malay & Archipelago | 17 |
+| Chinese Dialect & Clan | 17 |
+| Commemorative & Persons | 9 |
+| Institutions & Public | 6 |
+| Trade & Industry | 5 |
+| Abstract & Modern | 4 |
+| Numeric & Functional | 3 |
+| Uncategorized | 1 |
 | Tamil & South Asian | 1 |
 
 ## Streets

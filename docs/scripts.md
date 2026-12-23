@@ -142,10 +142,11 @@ python scripts/categorize_streets.py \
 **Priority order:**
 
 1. Rule match from taxonomy
-2. Ollama with constrained JSON output (`primary_category`, `tags`, `confidence`)
-3. Manual overrides from `data/categories-override.csv` (always win; tracked in git)
+2. Reviewed names from `data/name-categories.csv`, matched by `scripts/name_categories.py` after dropping numbers, street types and directions
+3. Ollama with constrained JSON output (`primary_category`, `tags`, `confidence`), for names not yet reviewed
+4. Manual overrides from `data/categories-override.csv` (always win; tracked in git)
 
-Output is written to `data/street_categories.csv`. Rules and overrides are reapplied on every run; only model results are kept from the previous run. Tags under `tag_rules` in the taxonomy (currently `tree`) depend on the name alone and replace whatever the rule or model said.
+Output is written to `data/street_categories.csv`. Rules, reviewed names and overrides are reapplied on every run; only model results are kept from the previous run. Tags under `tag_rules` in the taxonomy (currently `tree`) depend on the name alone and replace whatever the rule or model said.
 
 **Makefile target:** `make categorize`
 
@@ -228,6 +229,7 @@ These are not scripts but are central to categorization:
 | File | Role |
 |------|------|
 | `data/taxonomy.yaml` | Primary categories, secondary tags, regex rules, colonial surnames |
+| `data/name-categories.csv` | Reviewed category per distinctive name (`name`, `category` id) |
 | `data/categories-override.csv` | Manual category corrections (`street_name`, `category`) |
 | `prompts/categorize-v1.md` | LLM prompt template with `{{CATEGORIES}}`, `{{TAGS}}`, `{{STREET_NAME}}` placeholders |
 

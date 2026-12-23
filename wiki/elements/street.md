@@ -5,7 +5,7 @@ aliases: [St]
 
 # Street
 
-434 of the 4,787 streets end in Street. 263 of them fall in the Numeric & Functional category. Most belong to numbered series, the longest being Tampines Street N, Ang Mo Kio Street N and Jurong West Street N.
+434 of the 4,787 streets end in Street. 267 of them fall in the Numeric & Functional category. Most belong to numbered series, the longest being Tampines Street N, Ang Mo Kio Street N and Jurong West Street N.
 
 ## How it is used
 
@@ -17,18 +17,16 @@ Early names in the colonial town were practical, such as Market Street.[^2] High
 
 | Category | Streets |
 |---|---|
-| Numeric & Functional | 263 |
-| Colonial & British | 73 |
-| Chinese Dialect & Clan | 49 |
-| Commemorative & Persons | 19 |
-| Malay & Archipelago | 6 |
-| Trade & Industry | 6 |
+| Numeric & Functional | 267 |
+| Colonial & British | 55 |
+| Chinese Dialect & Clan | 37 |
+| Malay & Archipelago | 18 |
+| Abstract & Modern | 16 |
+| Commemorative & Persons | 15 |
+| Housing & Development | 8 |
+| Tamil & South Asian | 8 |
 | Nature & Geography | 5 |
-| Housing & Development | 5 |
-| Tamil & South Asian | 4 |
-| Abstract & Modern | 2 |
-| Institutions & Public | 1 |
-| Uncategorized | 1 |
+| Trade & Industry | 5 |
 
 ## Numbered series
 
