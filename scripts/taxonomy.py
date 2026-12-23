@@ -59,13 +59,6 @@ class Taxonomy:
             return category_id
         return UNCATEGORIZED_ID
 
-    def primary_category_names(self) -> list[str]:
-        return [
-            category.name
-            for category_id, category in self.categories.items()
-            if category_id != UNCATEGORIZED_ID
-        ]
-
     def primary_category_ids(self) -> list[str]:
         return [category_id for category_id in self.categories if category_id != UNCATEGORIZED_ID]
 

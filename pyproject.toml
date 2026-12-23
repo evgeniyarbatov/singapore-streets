@@ -40,3 +40,6 @@ dev = [
     "ruff>=0.15.21",
     "types-pyyaml>=6.0.12.20260518",
 ]
+
+[tool.vulture]
+ignore_names = ["examples", "node", "version"]
