@@ -1,0 +1,29 @@
+# Sets of streets with a story, opened on the site with ?collection=<id>.
+# Text comes from the named wiki element page and cites that page's footnotes;
+# {count} is the number of streets whose name matches the pattern.
+collections:
+  - id: banana-lorongs
+    title: The banana lorongs
+    pattern: "^Lorong Pisang "
+    element: lorong
+    text: >-
+      {count} streets near Beauty World are named after Malay banana varieties.[^6]
+      Pisang is Malay for banana.
+
+  - id: geylang-lorongs
+    title: Geylang's numbered lorongs
+    pattern: "^Lorong \\d+[A-Z]? Geylang$"
+    element: lorong
+    text: >-
+      The longest numbered series in the catalog: {count} lanes branching off both
+      sides of Geylang Road.[^5]
+
+  - id: jalans-1967
+    title: Jalans and the 1967 naming policy
+    pattern: "^Jalan "
+    element: jalan
+    text: >-
+      A committee set up in 1967 recommended Malay place names to foster a sense of
+      national identity.[^2] For a time all roads in newly built residential areas were
+      given Malay names, often with Jalan or Lorong, until the policy was amended in
+      1968.[^3] {count} streets start with Jalan today; how many date from the policy is not known.
